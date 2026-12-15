@@ -19,7 +19,14 @@
         "network": "tcp",
         "security": "none"
       }
-    }
+    },
+	{
+  "port": 20001,
+  "protocol": "socks",
+  "settings": {
+    "udp": true
+  }
+  }
   ],
   "outbounds": [
     {
