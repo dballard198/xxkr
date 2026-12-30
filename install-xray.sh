@@ -25,9 +25,10 @@ XRAY=/usr/local/bin/xray
 "$XRAY" version | head -n1 | grep -F "Xray $VERSION " >/dev/null || { echo 'Xray 版本不匹配'; exit 1; }
 UUID=$("$XRAY" uuid)
 KEYS=$("$XRAY" x25519)
-PRIVATE=$(printf '%s\n' "$KEYS" | awk -F ': *' 'tolower($1) ~ /^private[[:space:]]*key$/ {print $2; exit}')
-PUBLIC=$(printf '%s\n' "$KEYS" | awk -F ': *' 'tolower($1) ~ /^(password|public[[:space:]]*key)$/ {print $2; exit}')
-[[ $PRIVATE =~ ^[A-Za-z0-9_-]{43}$ && $PUBLIC =~ ^[A-Za-z0-9_-]{43}$ ]] || { echo '无法解析 X25519 密钥'; exit 1; }
+# Accept both legacy and newer Xray X25519 output labels.
+PRIVATE=$(printf '%s\n' "$KEYS" | awk -F: '{k=tolower($1); gsub(/[^a-z]/,"",k); if(k=="privatekey" || k=="private") {v=$2; gsub(/[[:space:]]/,"",v); print v; exit}}')
+PUBLIC=$(printf '%s\n' "$KEYS" | awk -F: '{k=tolower($1); gsub(/[^a-z]/,"",k); if(k=="password" || k=="publickey" || k=="public" || k=="passwordpublickey") {v=$2; gsub(/[[:space:]]/,"",v); print v; exit}}')
+[[ $PRIVATE =~ ^[A-Za-z0-9_-]{43}$ && $PUBLIC =~ ^[A-Za-z0-9_-]{43}$ ]] || { echo '无法解析 X25519 密钥，请检查 xray x25519 输出的字段名称（不要公开私钥）'; exit 1; }
 SID=$(openssl rand -hex 8)
 XPATH=/$(openssl rand -hex 12)
 export PORT HOST SNI UUID PRIVATE PUBLIC SID XPATH TMP
